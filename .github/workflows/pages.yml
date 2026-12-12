@@ -18,8 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
       - name: Prepare static site
-        run: cp docs/config.js docs/_config.js
+        run: |
+          touch docs/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs

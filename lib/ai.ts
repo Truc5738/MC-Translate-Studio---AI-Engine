@@ -3,6 +3,7 @@ import { markFailure, markSuccess, pickKeys } from "./ai-pool";
 import { looksCorrupt } from "./validate";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+type DirectKey = { provider: "gemini" | "groq"; key: string };
 
 function minecraftPrompt(source: string, target: string, filePath: string) {
   return `You are a Minecraft localization and repair engine.
@@ -74,8 +75,8 @@ async function callGroq(key: string, prompt: string) {
   return d?.choices?.[0]?.message?.content || "";
 }
 
-export async function generateTranslation(source: string, target: string, filePath: string) {
-  const keys = await pickKeys();
+export async function generateTranslation(source: string, target: string, filePath: string, directKey?: DirectKey) {
+  const keys = directKey ? [{ id: 0, ...directKey, enabled: true }] : await pickKeys();
   if (!keys.length) throw new Error("No healthy AI API key is available. Check the Admin API pool.");
 
   const prompt = minecraftPrompt(source, target, filePath);
@@ -92,13 +93,13 @@ export async function generateTranslation(source: string, target: string, filePa
         throw new Error("Safety validation failed: placeholders or formatting codes changed.");
       }
 
-      markSuccess(k.id);
+      if (!directKey) markSuccess(k.id);
       return out;
     } catch (e: any) {
       lastError = e?.name === "AbortError"
         ? "AI request timed out"
         : e?.message || String(e);
-      markFailure(k.id, lastError);
+      if (!directKey) markFailure(k.id, lastError);
       await sleep(250);
     }
   }

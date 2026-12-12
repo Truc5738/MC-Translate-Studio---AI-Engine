@@ -78,6 +78,10 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #b2e
 .size-note{margin-left:5px;padding-left:10px;border-left:1px solid rgba(255,255,255,.12);color:#9aa7bb}
 .settings-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:19px}
 .setting-field{min-width:0;display:flex;flex-direction:column;gap:9px}
+.api-key-field{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+.api-key-field small{font:8px 'DM Mono',monospace;letter-spacing:0;color:#718096}
+.api-key-field input{width:100%;min-height:42px;padding:0 12px;border:1px solid rgba(225,239,255,.13);border-radius:11px;background:rgba(6,12,23,.36);color:#e8effa;font-size:11px;outline:none}
+.api-key-field input:focus{border-color:rgba(168,240,243,.65);box-shadow:0 0 0 3px rgba(168,240,243,.1)}
 .field-label{font-size:8px;color:#8999b0}
 .select-wrap{position:relative;display:flex;align-items:center}
 .language-icon{position:absolute;left:12px;z-index:1;color:#b8dff0;font-size:14px;pointer-events:none}

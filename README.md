@@ -6,15 +6,14 @@ Web app Next.js cho dịch và chuẩn hóa Minecraft Addon, Pack và Java/Paper
 
 - **Frontend tĩnh:** GitHub Pages
   - https://truc5738.github.io/MC-Translate-Studio---AI-Engine/
-- **Backend:** Vercel + Next.js App Router
-  - https://mc-translate-studio-ai-engine-git-main-mynodejs1.vercel.app
+- **Backend:** Vercel + Next.js App Router (deploy your own project URL)
 - **Upload cloud:** Vercel Blob với signed PUT URL.
 - **Queue cloud:** Vercel Queues topic `mc-translate`.
 - **Job state:** PostgreSQL.
 - **Browser AI:** Transformers.js + ONNX chạy trong trình duyệt; không cần API key, không upload file lên backend.
 - **Local Rules:** bộ từ điển + glossary, không cần model AI.
 - **AI Cloud:** pool tối đa **20 API slots tổng cộng**, mỗi slot là Gemini hoặc Groq.
-- **Admin:** password + HttpOnly session cookie; API keys được mã hóa AES-256-GCM khi lưu PostgreSQL.
+- API key được nhập trực tiếp trong Studio và chỉ dùng cho lần dịch hiện tại; không cần khu vực Admin.
 
 ## Tính năng
 
@@ -54,6 +53,10 @@ GITHUB_WEBHOOK_SECRET=...
 
 STATIC_SITE_ORIGIN=https://truc5738.github.io
 ```
+
+The static GitHub Pages app keeps the Cloud backend URL empty until a live
+Vercel deployment is configured in `docs/config.js`. Browser AI and Local Rules
+work without that backend.
 
 ## Browser AI không cần API
 

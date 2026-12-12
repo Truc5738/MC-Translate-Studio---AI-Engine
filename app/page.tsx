@@ -12,6 +12,8 @@ const languages = [
 export default function Home() {
   const [file, setFile] = useState<File | null>(null);
   const [target, setTarget] = useState("Vietnamese");
+  const [provider, setProvider] = useState<"gemini" | "groq">("gemini");
+  const [apiKey, setApiKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -34,6 +36,8 @@ export default function Home() {
       const fd = new FormData();
       fd.append("file", file);
       fd.append("target", target);
+      fd.append("provider", provider);
+      fd.append("apiKey", apiKey.trim());
       const response = await fetch("/api/translate", { method: "POST", body: fd });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
@@ -66,7 +70,6 @@ export default function Home() {
         <nav className="nav-links" aria-label="Điều hướng">
           <a className="nav-link active" href="/">Studio</a>
           <a className="nav-link" href="/repair">Repair Center <span className="nav-arrow">↗</span></a>
-          <a className="nav-link" href="/admin">Admin</a>
         </nav>
         <div className="system-pill"><span className="live-dot" /> AI ENGINE <span className="pill-divider" /> READY</div>
       </header>
@@ -113,11 +116,13 @@ export default function Home() {
 
           <div className="settings-row">
             <label className="setting-field"><span className="field-label">NGÔN NGỮ ĐÍCH</span><span className="select-wrap"><span className="language-icon">文</span><select value={target} onChange={(event) => setTarget(event.target.value)}>{languages.map(([value, label]) => <option key={value} value={value}>{label} · {value}</option>)}</select><span className="select-chevron">⌄</span></span></label>
-            <div className="setting-field"><span className="field-label">TRANSLATION ENGINE</span><div className="engine-box"><span className="engine-orb">✦</span><span>Gemini + Groq pool<small>Auto failover enabled</small></span><span className="engine-status" /></div></div>
+            <label className="setting-field"><span className="field-label">AI PROVIDER</span><span className="select-wrap"><span className="language-icon">✦</span><select value={provider} onChange={(event) => setProvider(event.target.value as "gemini" | "groq")}><option value="gemini">Google Gemini</option><option value="groq">Groq</option></select><span className="select-chevron">⌄</span></span></label>
           </div>
 
+          <label className="api-key-field"><span className="field-label">API KEY <small>(chỉ dùng cho lần dịch này, không lưu)</small></span><input type="password" autoComplete="off" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder={provider === "gemini" ? "Dán Gemini API key" : "Dán Groq API key"} /></label>
+
           <button className="translate-button" onClick={run} disabled={busy}><span className="button-star">✦</span><span>{busy ? "ĐANG XỬ LÝ PACK…" : "DỊCH VÀ TẢI FILE"}</span><span className="button-arrow">↗</span></button>
-          <div className={`status-message ${msg ? "has-message" : ""}`} role="status" aria-live="polite"><span className="status-icon">{msg ? (busy ? "◌" : "i") : "✓"}</span>{msg || "Sẵn sàng. API key được quản lý an toàn ở phía server."}</div>
+          <div className={`status-message ${msg ? "has-message" : ""}`} role="status" aria-live="polite"><span className="status-icon">{msg ? (busy ? "◌" : "i") : "✓"}</span>{msg || "Sẵn sàng. API key chỉ được dùng cho lần dịch này."}</div>
         </div>
 
         <aside className="side-column">
