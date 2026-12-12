@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import JSZip from "jszip";
+import { repairAddon } from "@/lib/addon-repair";
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -73,6 +74,7 @@ export async function POST(req: NextRequest) {
     const form = await req.formData();
     const file = form.get("file");
     const log = String(form.get("log") || "");
+  const mode = String(form.get("mode") || "analyze");
     const diagnostics: Diagnostic[] = [];
 
     if (log.trim()) scanText("server-log.txt", log.slice(0, MAX_TEXT_CHARS), diagnostics);
@@ -88,9 +90,18 @@ export async function POST(req: NextRequest) {
       if (/\.(log|txt)$/i.test(filename)) {
         scanText(file.name, (await file.text()).slice(0, MAX_TEXT_CHARS), diagnostics);
       } else if (/\.(mcaddon|mcpack|zip|jar)$/i.test(filename)) {
+        const archiveBuffer = Buffer.from(await file.arrayBuffer());
+        if (mode === "repair") {
+          const repaired = await repairAddon(archiveBuffer);
+          return new NextResponse(new Uint8Array(repaired.buffer), { headers: {
+            "Content-Type": "application/zip",
+            "Content-Disposition": `attachment; filename="repaired-${file.name.replace(/[\r\n\"]/g, "_")}"`,
+            "X-Repaired-Files": String(repaired.repaired.length)
+          }});
+        }
         let zip: JSZip;
         try {
-          zip = await JSZip.loadAsync(await file.arrayBuffer(), { checkCRC32: false });
+          zip = await JSZip.loadAsync(archiveBuffer, { checkCRC32: false });
         } catch {
           return NextResponse.json({ error: "Không đọc được gói nén. File có thể bị hỏng hoặc không đúng định dạng ZIP." }, { status: 400 });
         }

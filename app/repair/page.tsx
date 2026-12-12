@@ -10,6 +10,7 @@ export default function RepairPage() {
   const [items, setItems] = useState<Diagnostic[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [canRepair, setCanRepair] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   async function analyze() {
@@ -23,10 +24,32 @@ export default function RepairPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Không thể phân tích file.");
       setItems(data.diagnostics || []);
+      setCanRepair(Boolean(file && /\.(mcaddon|mcpack|zip|jar)$/i.test(file.name)));
       setMsg("Đã kiểm tra xong: " + data.summary.errors + " lỗi, " + data.summary.warnings + " cảnh báo.");
     } catch (error) {
       setMsg(error instanceof Error ? error.message : "Có lỗi không xác định.");
     } finally { setBusy(false); }
+  }
+
+  async function repair() {
+    if (!file) return;
+    setBusy(true); setMsg("Đang tạo bản addon đã sửa...");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("mode", "repair");
+      const response = await fetch("/api/repair/analyze", { method: "POST", body: fd });
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "Không thể sửa addon.");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "repaired-" + file.name;
+      document.body.appendChild(anchor); anchor.click(); anchor.remove();
+      URL.revokeObjectURL(url);
+      setMsg(`Đã tạo bản sửa. ${response.headers.get("X-Repaired-Files") || 0} file được chỉnh.`);
+    } catch (error) { setMsg(error instanceof Error ? error.message : "Không thể sửa addon."); }
+    finally { setBusy(false); }
   }
 
   const errorCount = items.filter((item) => item.severity === "error").length;
@@ -74,6 +97,7 @@ export default function RepairPage() {
           <label className="repair-log-label" htmlFor="repair-log">SERVER LOG <span>TÙY CHỌN</span></label>
           <textarea id="repair-log" className="repair-log" value={log} onChange={(event) => setLog(event.target.value)} placeholder="Dán nội dung lỗi từ Minecraft, console hoặc server vào đây..." />
           <button className="translate-button repair-analyze" disabled={busy} onClick={analyze}><span className="button-star">✦</span><span>{busy ? "ĐANG PHÂN TÍCH..." : "PHÂN TÍCH NGAY"}</span><span className="button-arrow">↗</span></button>
+          {canRepair && <button className="repair-fix-button" disabled={busy} onClick={repair}>TẠO BẢN ADDON ĐÃ SỬA ↓</button>}
           <div className={"repair-status " + (msg ? "has-message" : "")} role="status" aria-live="polite"><span>{busy ? "◌" : "✓"}</span>{msg || "Sẵn sàng. File tải lên chỉ được đọc để kiểm tra, không chạy mã bên trong."}</div>
         </div>
 
