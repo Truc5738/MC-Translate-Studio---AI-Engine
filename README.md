@@ -88,6 +88,18 @@ npm run build
 npm start
 ```
 
+## Chạy trên hosting Node.js
+
+Hosting cần dùng Node.js 20 trở lên, trỏ thư mục chạy vào repo này và đặt lệnh khởi động là:
+
+```bash
+npm install
+npm run build
+npm start
+```
+
+`server.js` dùng Express để chuyển toàn bộ trang, tài nguyên tĩnh và các route `/api/*` cho Next.js. Cổng chạy tự lấy từ `process.env.PORT`, nếu không có thì dùng `3000`. Endpoint kiểm tra nhanh là `/healthz`.
+
 ## Bảo mật
 
 - Không commit API key vào GitHub.
