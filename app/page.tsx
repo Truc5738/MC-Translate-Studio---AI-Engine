@@ -32,14 +32,15 @@ export default function Home() {
     if (!file) return setMessage("Chọn một pack trước khi dịch.");
     if (!apiKey.trim()) return setMessage("Dán API key của Gemini hoặc Groq trước khi dịch.");
     setBusy(true);
-    setMessage("Đang đọc cấu trúc pack và dịch nội dung...");
+    setMessage("Đang đánh thức máy chủ xử lý...");
+    const translatingTimer = window.setTimeout(() => setMessage("Đang dịch, có thể mất vài phút với pack lớn..."), 1800);
     try {
       const form = new FormData();
       form.append("file", file);
       form.append("target", target);
       form.append("provider", provider);
       form.append("apiKey", apiKey.trim());
-      const response = await fetch("/api/translate", { method: "POST", body: form });
+      const response = await fetch("/api/wake-and-translate", { method: "POST", body: form });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         throw new Error(data.error || "Không thể dịch pack.");
@@ -57,6 +58,7 @@ export default function Home() {
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Đã xảy ra lỗi khi dịch pack.");
     } finally {
+      window.clearTimeout(translatingTimer);
       setBusy(false);
     }
   }
@@ -66,7 +68,7 @@ export default function Home() {
       <header className="site-header">
         <a className="wordmark" href="/" aria-label="MC Translate Studio"><span className="wordmark-mark">MC</span><span>Translate Studio</span></a>
         <nav className="site-nav" aria-label="Điều hướng chính"><a className="active" href="/">Dịch pack</a><a href="/repair">Sửa addon</a></nav>
-        <span className="header-status"><i /> Sẵn sàng</span>
+        <span className="header-status"><i /> {busy ? "Đang xử lý" : "Sẵn sàng"}</span>
       </header>
 
       <section className="intro-plain">

@@ -100,6 +100,22 @@ npm start
 
 `server.js` dùng Express để chuyển toàn bộ trang, tài nguyên tĩnh và các route `/api/*` cho Next.js. Cổng chạy tự lấy từ `process.env.PORT`, nếu không có thì dùng `3000`. Endpoint kiểm tra nhanh là `/healthz`.
 
+## Wake-on-request
+
+Route `/api/wake-and-translate` trên Vercel sẽ kiểm tra máy chủ NVN, gửi lệnh bật nếu máy đang tắt, chờ `/healthz` sẵn sàng rồi chuyển file tới `/worker/translate`. Sau 3 phút không có request, worker gửi lệnh tắt máy chủ về panel.
+
+Đặt các biến sau trên Vercel:
+
+```env
+PANEL_URL=https://ash.nvnmc.cloud
+PANEL_API_KEY=...
+SERVER_ID=...
+WORKER_URL=https://worker-host.example.com
+WORKER_AUTH_TOKEN=...
+```
+
+Đặt `PANEL_URL`, `PANEL_API_KEY`, `SERVER_ID`, `WORKER_AUTH_TOKEN` và các API key Gemini/Groq cần thiết trên NVN Hosting. `WORKER_AUTH_TOKEN` phải giống hai phía; nếu bỏ trống, endpoint worker sẽ không có lớp xác thực riêng. Không đặt các giá trị này trong code hoặc gửi chúng từ trình duyệt.
+
 ## Bảo mật
 
 - Không commit API key vào GitHub.
