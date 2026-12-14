@@ -54,6 +54,19 @@ GITHUB_WEBHOOK_SECRET=...
 STATIC_SITE_ORIGIN=https://truc5738.github.io
 ```
 
+Worker có thể dùng ba key cấu hình sẵn, không cần người dùng nhập API key trên web:
+
+```env
+AI_API_KEY_1=...
+AI_API_PROVIDER_1=gemini
+AI_API_KEY_2=...
+AI_API_PROVIDER_2=gemini
+AI_API_KEY_3=...
+AI_API_PROVIDER_3=groq
+```
+
+Đặt các biến này trên NVN worker. Hệ thống tự chọn key khả dụng và đưa key lỗi/quota vào cooldown. Nếu đã dùng `AI_KEYS_JSON`, biến đó được ưu tiên hơn ba biến slot.
+
 The static GitHub Pages app keeps the Cloud backend URL empty until a live
 Vercel deployment is configured in `docs/config.js`. Browser AI and Local Rules
 work without that backend.

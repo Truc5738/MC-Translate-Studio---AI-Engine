@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
-import { Activity, ArrowUpRight, Box, CircleDot, Library, Pause, Play, RotateCcw, Sparkles, Waves } from "lucide-react";
+import { Activity, ArrowUpRight, Box, CircleDot, Languages, Library, Pause, Play, RotateCcw, Sparkles, Upload, Waves } from "lucide-react";
 
 type Preset = { label: string; stiffness: number; damping: number; speed: number };
 
@@ -45,6 +45,11 @@ export default function Home() {
   const [damping, setDamping] = useState(presets.spring.damping);
   const [speed, setSpeed] = useState(presets.spring.speed);
   const [activeDemo, setActiveDemo] = useState("");
+  const [packFile, setPackFile] = useState<File | null>(null);
+  const [targetLanguage, setTargetLanguage] = useState("Vietnamese");
+  const [translateBusy, setTranslateBusy] = useState(false);
+  const [translateMessage, setTranslateMessage] = useState("");
+  const packInputRef = useRef<HTMLInputElement>(null);
   const targetX = useMotionValue(0);
   const targetY = useMotionValue(0);
   const x = useSpring(targetX, { stiffness, damping });
@@ -68,6 +73,35 @@ export default function Home() {
   function selectPreset(name: string) {
     const next = presets[name];
     setPreset(name); setStiffness(next.stiffness); setDamping(next.damping); setSpeed(next.speed);
+  }
+
+  async function translatePack() {
+    if (!packFile) return setTranslateMessage("Chọn một pack trước.");
+    setTranslateBusy(true);
+    setTranslateMessage("Đang đánh thức máy chủ và chọn API khả dụng...");
+    try {
+      const form = new FormData();
+      form.append("file", packFile);
+      form.append("target", targetLanguage);
+      const response = await fetch("/api/wake-and-translate", { method: "POST", body: form });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "Không thể dịch pack.");
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `translated-${packFile.name}`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      setTranslateMessage("Hoàn tất. File dịch đang được tải xuống.");
+    } catch (error) {
+      setTranslateMessage(error instanceof Error ? error.message : "Dịch pack thất bại.");
+    } finally {
+      setTranslateBusy(false);
+    }
   }
 
   return (
@@ -109,6 +143,16 @@ export default function Home() {
             <label><span>Damping <b>{damping}</b></span><input type="range" min="5" max="50" value={damping} onChange={(event) => { setDamping(Number(event.target.value)); setPreset(""); }} /></label>
             <label><span>Speed <b>{speed.toFixed(2)}x</b></span><input type="range" min="0.25" max="2" step="0.05" value={speed} onChange={(event) => { setSpeed(Number(event.target.value)); setPreset(""); }} /></label>
           </div>
+        </section>
+        <section className="translate-dock" aria-label="Automatic pack translation">
+          <div className="translate-copy"><p className="studio-kicker">PACK TRANSLATOR</p><h2>Dịch tự động.</h2><p>Ba API server-side tự xoay vòng. Bạn chỉ cần chọn pack và ngôn ngữ.</p></div>
+          <div className="translate-actions">
+            <button className={`pack-choice ${packFile ? "has-file" : ""}`} type="button" onClick={() => packInputRef.current?.click()}><Upload size={16} /><span>{packFile ? packFile.name : "Chọn .mcaddon / .mcpack / .zip / .jar"}</span></button>
+            <input ref={packInputRef} className="hidden-file-input" type="file" accept=".mcaddon,.mcpack,.zip,.jar" onChange={(event) => { setPackFile(event.target.files?.[0] || null); setTranslateMessage(""); }} />
+            <label className="language-choice"><Languages size={15} /><select value={targetLanguage} onChange={(event) => setTargetLanguage(event.target.value)}><option value="Vietnamese">Tiếng Việt</option><option value="English">English</option><option value="Chinese">中文</option><option value="Japanese">日本語</option><option value="Korean">한국어</option><option value="Spanish">Español</option></select></label>
+            <button className="translate-button" type="button" onClick={translatePack} disabled={translateBusy}>{translateBusy ? "ĐANG DỊCH..." : "DỊCH PACK"}<ArrowUpRight size={17} /></button>
+          </div>
+          <p className={`translate-message ${translateMessage ? "is-visible" : ""}`} role="status">{translateMessage || "API key được giữ kín trên worker."}</p>
         </section>
       </> : <section className="library-focus"><Sparkles size={18} /><h2>Small systems, ready to pull apart.</h2><p>Tap a tile below to preview a motion pattern, then return to Studio to shape the main character.</p></section>}
 

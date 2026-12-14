@@ -60,18 +60,12 @@ server.post("/worker/translate", (req, res) => {
     }
     if (!req.file) return res.status(400).json({ error: "Missing supported addon file" });
     const target = String(req.body.target || "Vietnamese");
-    const provider = String(req.body.provider || "");
-    const apiKey = String(req.body.apiKey || "").trim();
-    if (!apiKey || !["gemini", "groq"].includes(provider)) {
-      return res.status(400).json({ error: "Provider and API key are required" });
-    }
-
     try {
       const form = new FormData();
       form.append("file", new Blob([req.file.buffer], { type: req.file.mimetype || "application/octet-stream" }), req.file.originalname);
       form.append("target", target);
-      form.append("provider", provider);
-      form.append("apiKey", apiKey);
+      if (req.body.provider) form.append("provider", String(req.body.provider));
+      if (req.body.apiKey) form.append("apiKey", String(req.body.apiKey));
       const upstream = await fetch(`http://127.0.0.1:${port}/api/translate`, { method: "POST", body: form });
       const body = Buffer.from(await upstream.arrayBuffer());
       res.status(upstream.status);
