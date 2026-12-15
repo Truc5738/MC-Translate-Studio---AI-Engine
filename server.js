@@ -22,6 +22,19 @@ const upload = multer({
 }).single("file");
 let idleTimer;
 
+function configuredKeys() {
+  if (process.env.AI_KEYS_JSON) {
+    try {
+      const keys = JSON.parse(process.env.AI_KEYS_JSON);
+      if (Array.isArray(keys) && keys.length) return keys.filter((item) => item.key && ["gemini", "groq"].includes(item.provider));
+    } catch {}
+  }
+  return [1, 2, 3].map((slot) => ({
+    key: (process.env[`AI_API_KEY_${slot}`] || "").trim(),
+    provider: process.env[`AI_API_PROVIDER_${slot}`] || "gemini"
+  })).filter((item) => item.key && ["gemini", "groq"].includes(item.provider));
+}
+
 function resetIdleTimer() {
   if (idleTimer) clearTimeout(idleTimer);
   if (!process.env.PANEL_URL || !process.env.PANEL_API_KEY || !process.env.SERVER_ID) return;
@@ -62,25 +75,42 @@ server.post("/worker/translate", (req, res) => {
     }
     if (!req.file) return res.status(400).json({ error: "Missing supported addon file" });
     const target = String(req.body.target || "Vietnamese");
-    try {
-      const form = new FormData();
-      form.append("file", new Blob([req.file.buffer], { type: req.file.mimetype || "application/octet-stream" }), req.file.originalname);
-      form.append("target", target);
-      if (req.body.provider) form.append("provider", String(req.body.provider));
-      if (req.body.apiKey) form.append("apiKey", String(req.body.apiKey));
-      const upstream = await fetch(`http://127.0.0.1:${port}/api/translate`, { method: "POST", body: form });
-      const body = Buffer.from(await upstream.arrayBuffer());
-      res.status(upstream.status);
-      const contentType = upstream.headers.get("content-type");
-      const disposition = upstream.headers.get("content-disposition");
-      if (contentType) res.set("content-type", contentType);
-      if (disposition) res.set("content-disposition", disposition);
-      const translatedFiles = upstream.headers.get("x-translated-files");
-      if (translatedFiles) res.set("x-translated-files", translatedFiles);
-      return res.send(body);
-    } catch (requestError) {
-      return res.status(502).json({ error: requestError?.message || "Translation service unavailable" });
+    const directKey = String(req.body.apiKey || "").trim();
+    const directProvider = String(req.body.provider || "");
+    const keys = directKey && ["gemini", "groq"].includes(directProvider)
+      ? [{ key: directKey, provider: directProvider }]
+      : configuredKeys();
+    if (!keys.length) return res.status(503).json({ error: "No AI API key configured on worker" });
+
+    let lastStatus = 502;
+    let lastError = "All configured AI APIs failed";
+    for (const key of keys) {
+      try {
+        const form = new FormData();
+        form.append("file", new Blob([req.file.buffer], { type: req.file.mimetype || "application/octet-stream" }), req.file.originalname);
+        form.append("target", target);
+        form.append("provider", key.provider);
+        form.append("apiKey", key.key);
+        const upstream = await fetch(`http://127.0.0.1:${port}/api/translate`, { method: "POST", body: form });
+        const body = Buffer.from(await upstream.arrayBuffer());
+        if (upstream.ok) {
+          res.status(upstream.status);
+          const contentType = upstream.headers.get("content-type");
+          const disposition = upstream.headers.get("content-disposition");
+          if (contentType) res.set("content-type", contentType);
+          if (disposition) res.set("content-disposition", disposition);
+          const translatedFiles = upstream.headers.get("x-translated-files");
+          if (translatedFiles) res.set("x-translated-files", translatedFiles);
+          return res.send(body);
+        }
+        lastStatus = upstream.status;
+        try { lastError = JSON.parse(body.toString("utf8")).error || lastError; } catch {}
+      } catch (requestError) {
+        lastStatus = 502;
+        lastError = requestError?.message || lastError;
+      }
     }
+    return res.status(lastStatus).json({ error: lastError });
   });
 });
 
