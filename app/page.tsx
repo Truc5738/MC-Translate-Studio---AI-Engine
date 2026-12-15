@@ -36,7 +36,7 @@ function MiniDemo({ type, title, active, onClick }: { type: string; title: strin
   );
 }
 
-export default function Home() {
+function LegacyAnimationHome() {
   const stageRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(true);
   const [mode, setMode] = useState<"studio" | "library">("studio");
@@ -161,3 +161,5 @@ export default function Home() {
     </main>
   );
 }
+
+export { default } from "./translator-home";
