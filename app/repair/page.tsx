@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 
 type Diagnostic = { severity: "error" | "warning" | "info"; path: string; message: string; suggestion: string };
 
-export default function RepairPage() {
+function LegacyRepairPage() {
   const [file, setFile] = useState<File | null>(null);
   const [log, setLog] = useState("");
   const [items, setItems] = useState<Diagnostic[]>([]);
@@ -128,3 +128,5 @@ export default function RepairPage() {
     </main>
   );
 }
+
+export { default } from "./repair-home";
