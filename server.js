@@ -3,7 +3,9 @@ const multer = require("multer");
 const next = require("next");
 const { parse } = require("node:url");
 
-const port = Number.parseInt(process.env.PORT || "3000", 10);
+// NVN/Pterodactyl exposes the allocated public port as SERVER_PORT.
+// Prefer an explicit PORT when the host provides one, then fall back to it.
+const port = Number.parseInt(process.env.PORT || process.env.SERVER_PORT || "3000", 10);
 const hostname = process.env.BIND_HOST || "0.0.0.0";
 const dev = process.env.NODE_ENV !== "production";
 const nextApp = next({ dev, hostname, port });
