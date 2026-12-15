@@ -40,11 +40,12 @@ function resetIdleTimer() {
   if (!process.env.PANEL_URL || !process.env.PANEL_API_KEY || !process.env.SERVER_ID) return;
   idleTimer = setTimeout(async () => {
     try {
-      await fetch(`${process.env.PANEL_URL.replace(/\/$/, "")}/api/client/servers/${encodeURIComponent(process.env.SERVER_ID)}/power`, {
+      const response = await fetch(`${process.env.PANEL_URL.replace(/\/$/, "")}/api/client/servers/${encodeURIComponent(process.env.SERVER_ID)}/power`, {
         method: "POST",
         headers: { Authorization: `Bearer ${process.env.PANEL_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({ signal: "stop" })
       });
+      if (!response.ok) throw new Error(`Panel returned HTTP ${response.status}`);
       console.log("Idle timeout reached; stop signal sent to NVN server.");
     } catch (error) {
       console.error("Could not stop idle NVN server:", error?.message || error);
