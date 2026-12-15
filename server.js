@@ -4,7 +4,7 @@ const next = require("next");
 const { parse } = require("node:url");
 
 const port = Number.parseInt(process.env.PORT || "3000", 10);
-const hostname = process.env.HOSTNAME || "0.0.0.0";
+const hostname = process.env.BIND_HOST || "0.0.0.0";
 const dev = process.env.NODE_ENV !== "production";
 const nextApp = next({ dev, hostname, port });
 const handle = nextApp.getRequestHandler();
