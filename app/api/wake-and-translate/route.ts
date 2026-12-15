@@ -56,6 +56,16 @@ async function serverState() {
 async function wakeWorker() {
   const worker = configured("WORKER_URL").replace(/\/$/, "");
   const startedAt = Date.now();
+  // The worker may already be awake. Try it first so a temporary panel outage
+  // does not block an otherwise healthy translation request.
+  try {
+    const health = await fetch(`${worker}/healthz`, {
+      signal: AbortSignal.timeout(5000),
+      headers: process.env.WORKER_AUTH_TOKEN ? { "x-worker-token": process.env.WORKER_AUTH_TOKEN } : undefined,
+    });
+    if (health.ok) return worker;
+  } catch {}
+
   let state = await serverState();
   if (state !== "running" && state !== "starting" && state !== "stopping") {
     await panelRequest(`${serverPath()}/power`, {
