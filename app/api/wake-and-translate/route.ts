@@ -29,11 +29,17 @@ function serverPath() {
 }
 
 async function panelRequest(path: string, init: RequestInit = {}) {
-  const response = await fetch(`${panelUrl()}${path}`, {
-    ...init,
-    headers: { ...panelHeaders(), ...(init.headers || {}) },
-    signal: AbortSignal.timeout(15000),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${panelUrl()}${path}`, {
+      ...init,
+      headers: { ...panelHeaders(), ...(init.headers || {}) },
+      redirect: "manual",
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch (error) {
+    throw new Error(`Panel network error: ${error instanceof Error ? error.message : "fetch failed"}`);
+  }
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
     throw new Error(`Panel request failed (${response.status}): ${detail.slice(0, 180)}`);
@@ -65,8 +71,11 @@ async function wakeWorker() {
         headers: process.env.WORKER_AUTH_TOKEN ? { "x-worker-token": process.env.WORKER_AUTH_TOKEN } : undefined,
       });
       if (health.ok) return worker;
-    } catch {
+    } catch (error) {
       // The worker is still booting or the panel has not routed it yet.
+      if (Date.now() - startedAt > WAKE_TIMEOUT_MS - POLL_INTERVAL_MS * 2) {
+        throw new Error(`Worker network error: ${error instanceof Error ? error.message : "fetch failed"}`);
+      }
     }
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
     state = await serverState();
@@ -103,12 +112,17 @@ export async function POST(request: NextRequest) {
       if (typeof value === "string") outbound.append(name, value);
     }
 
-    const response = await fetch(`${worker}/worker/translate`, {
-      method: "POST",
-      body: outbound,
-      headers: process.env.WORKER_AUTH_TOKEN ? { "x-worker-token": process.env.WORKER_AUTH_TOKEN } : undefined,
-      signal: AbortSignal.timeout(240000),
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${worker}/worker/translate`, {
+        method: "POST",
+        body: outbound,
+        headers: process.env.WORKER_AUTH_TOKEN ? { "x-worker-token": process.env.WORKER_AUTH_TOKEN } : undefined,
+        signal: AbortSignal.timeout(240000),
+      });
+    } catch (error) {
+      throw new Error(`Worker translation network error: ${error instanceof Error ? error.message : "fetch failed"}`);
+    }
     const body = await response.arrayBuffer();
     const headers = new Headers();
     for (const name of ["content-type", "content-disposition", "x-translated-files"]) {
