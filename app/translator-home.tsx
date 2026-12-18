@@ -2,7 +2,10 @@
 
 import { useRef, useState } from "react";
 import { motion } from "motion/react";
-import { ArrowRight, Check, ChevronDown, FileArchive, Languages, LoaderCircle, LockKeyhole, UploadCloud, Wrench } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Selector } from "@astryxdesign/core/Selector";
+import { ArrowRight, Check, LockKeyhole, UploadCloud, Wrench } from "lucide-react";
 
 const languages = [
   ["Vietnamese", "Tiếng Việt"], ["English", "English"], ["Chinese", "中文"],
@@ -59,7 +62,7 @@ export default function TranslatorHome() {
       </section>
 
       <section className="translator-workspace">
-        <div className="translator-main-card">
+        <Card className="translator-main-card" padding={0}>
           <div className="card-topline"><span>01 / INPUT</span><small>MCADDON · MCPACK · ZIP · JAR</small></div>
           <button className={`translator-dropzone ${file ? "has-file" : ""}`} type="button" onClick={() => fileInput.current?.click()}>
             <input ref={fileInput} type="file" accept=".mcaddon,.mcpack,.zip,.jar" onChange={(event) => { setFile(event.target.files?.[0] || null); setMessage(""); }} />
@@ -69,13 +72,32 @@ export default function TranslatorHome() {
           </button>
 
           <div className="translator-options">
-            <label><span><Languages size={14} /> Ngôn ngữ đích</span><div><select value={target} onChange={(event) => setTarget(event.target.value)}>{languages.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select><ChevronDown size={14} /></div></label>
+            <Selector
+              label="Ngôn ngữ đích"
+              options={languages.map(([value, label]) => ({ value, label }))}
+              value={target}
+              onChange={(value) => setTarget(value)}
+              width="100%"
+              variant="input"
+              size="md"
+              containerClassName="translator-selector"
+              controlClassName="translator-selector-control"
+            />
             <div className="pool-note"><LockKeyhole size={15} /><span><b>3 API server-side</b><small>Tự xoay vòng khi quota bị giới hạn</small></span></div>
           </div>
 
-          <button className="translate-submit" type="button" onClick={translate} disabled={busy}>{busy ? <><LoaderCircle className="spin" size={17} /> ĐANG XỬ LÝ...</> : <>DỊCH VÀ TẢI FILE <ArrowRight size={18} /></>}</button>
+          <Button
+            className="translate-submit"
+            label={busy ? "ĐANG XỬ LÝ..." : "DỊCH VÀ TẢI FILE"}
+            variant="primary"
+            width="100%"
+            isLoading={busy}
+            isDisabled={busy}
+            onClick={translate}
+            endContent={<ArrowRight size={18} />}
+          />
           <p className={`translator-message ${message ? "visible" : ""}`} role="status">{message || "API key không bao giờ được gửi xuống trình duyệt."}</p>
-        </div>
+        </Card>
 
         <aside className="translator-aside">
           <div className="motion-mark" aria-hidden="true"><motion.div animate={{ rotate: [0, 8, 0] }} transition={{ type: "spring", stiffness: 100, damping: 16, repeat: Infinity, repeatType: "reverse" }} /><span /><b /></div>
